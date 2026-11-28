@@ -13,7 +13,7 @@
     import { ContextSceneManager } from "./contextScene.js";
     import { attachCommonSceneAnimations } from "./commonScene.js";
     import { createUnlitMaterial } from './selectiveLighting.js';
-    
+    import { addContourLines } from './3Dcontour.js';
 
 
     
@@ -713,6 +713,7 @@
     // Section surfaces: small upward displacement in world-space units.
     const SECTION_PLANE_Y_OFFSET = 0.001;
 
+
     function applyProjectMaterials(root, material) {
         root.updateWorldMatrix(true, true);
         const sectionMeshes = [];
@@ -720,10 +721,9 @@
         root.traverse(child => {
             if (!child.isMesh) return;
 
-            // Match section, sectionPlane, and any case or suffix variation.
-            // Named parent groups are included, but not the project root.
             let object = child;
             let isSection = false;
+
             while (object && object !== root) {
                 if (object.name.toLowerCase().includes('section')) {
                     isSection = true;
@@ -732,26 +732,35 @@
                 object = object.parent;
             }
 
-            child.material = isSection ? materials.sectionPlane : material;
+            child.material = isSection 
+                ? materials.sectionPlane 
+                : material;
 
             if (isSection) {
-                // Record positions before moving anything, so nested meshes
-                // never inherit the offset twice from a selected parent mesh.
-                const target = child.getWorldPosition(new THREE.Vector3());
+                const target = child.getWorldPosition(
+                    new THREE.Vector3()
+                );
+
                 target.y += SECTION_PLANE_Y_OFFSET;
                 sectionMeshes.push({ child, target });
             }
         });
 
-        // Traversal order is parent-first. Convert the desired world position
-        // to the current parent's local space, respecting GLB scale/rotation.
         for (const { child, target } of sectionMeshes) {
-            child.position.copy(child.parent.worldToLocal(target));
+            child.position.copy(
+                child.parent.worldToLocal(target)
+            );
+
             child.updateMatrix();
             child.updateWorldMatrix(false, false);
         }
+
         root.updateWorldMatrix(true, true);
+
+        // ADD CAD CONTOUR LINES
+        addContourLines(root);
     }
+
 
     // HOUSE MODEL ONLY: never remove pageLayout, other contexts or scene lights.
     // Shared projectLoadVersion ignores stale GLB responses after rapid clicks.
