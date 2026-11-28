@@ -29,7 +29,7 @@ export function attachCommonSceneAnimations(root, materials) {
         }
     });
 
-    const deskTimeline = createTimeline(1500, 1921, 0.75);
+    const deskTimeline = createTimeline(1450, 1921, 0.75);
     // LAYOUT_SCROLL_FADES_V2
     const layoutFadeSettings = {
         portraitInStart: 1750,
@@ -108,8 +108,24 @@ export function attachCommonSceneAnimations(root, materials) {
             }
             // Preserve the original portrait transform for the named mesh.
             if (name.includes('pictureframe')) {
-                child.position.y += 6.5;
-                child.scale.set(0.55, 0.55, 0.55);
+                const isMobile = window.matchMedia(
+                    "(max-width: 768px) and (orientation: portrait)"
+                ).matches;
+
+                if (isMobile) {
+
+
+
+                    // MOBILE PORTRAIT SIZE
+                    child.scale.setScalar(0.60);
+
+                } else {
+
+                    // ORIGINAL DESKTOP SETTINGS
+                    child.position.y += 6.5;
+                    child.scale.set(0.55, 0.55, 0.55);
+
+                }
             }
             portraits.push(child);
             child.visible = false;

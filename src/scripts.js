@@ -757,20 +757,96 @@
         let logoAnimation = new LogoAnimation();
         gsap.registerPlugin(ScrollTrigger);
         
+        // MOBILE — STABLE BROWSER SCROLL
+        if (window.matchMedia("(max-width: 1100px)").matches) {
 
-        function viewportAnimation      () {
+            ScrollTrigger.config({
+                ignoreMobileResize: true
+            });
+
+
+        }
+
+
+
+
+
+
+
+
+
+
+        function viewportAnimation() {
+
+            const isMobile = () => window.matchMedia(
+                "(max-width: 1100px) and (orientation: portrait)"
+            ).matches;
+
             let viewportTimeline = gsap.timeline({
-                defaults: { duration: 6, ease: "power2.out" }})
-                    
+                defaults: {
+                    duration: 6,
+                    ease: "power2.out"
+                }
+            });
+
             viewportTimeline
-                .to(".viewport2", {scale: 0.20}) /////// here you can scale logo 2D form
-                .to(".viewport2", {y: '-50%'}, "-=1")
+
                 .to(".viewport2", {
-                    x: () => -Math.max(35, Math.min(70, window.innerWidth * 0.04))
-                }, ">")
+                    scale: () => {
+
+                        if (isMobile()) {
+
+                            // iPad Pro
+                            if (window.innerWidth > 1024) return 0.10;
+
+                            // Other tablets
+                            if (window.innerWidth > 768) return 0.14;
+
+                            // Smartphones
+                            return 0.20;
+                        }
+
+                        // Original desktop setting
+                        return 0.20;
+                    }
+                })
+
+                .to(".viewport2", {
+                    y: "-50%"
+                }, "-=1")
+
+                .to(".viewport2", {
+                    x: () => {
+
+                        if (isMobile()) {
+
+                            const root = document.documentElement;
+
+                            const textWidth = dom.text2D.offsetWidth;
+
+                            const gap = parseFloat(
+                                getComputedStyle(root)
+                                    .getPropertyValue("--brand-gap")
+                            ) || 8;
+
+                            root.style.setProperty(
+                                "--brand-text-width",
+                                `${textWidth}px`
+                            );
+
+                            return -(textWidth + gap) / 2;
+                        }
+
+                        // Original desktop setting
+                        return -Math.max(
+                            35,
+                            Math.min(70, window.innerWidth * 0.04)
+                        );
+                    }
+                }, ">");
 
             return viewportTimeline;
-            };
+        }
 
 
 
@@ -1005,24 +1081,24 @@
         });
 
         document.querySelectorAll('.btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();  
-                if (!btn.closest("#abilities, #experiences")) {
-                    loaders.loadAnimation(btn);
-                    }
-                setTimeout(() => {
-                    const url = btn.getAttribute("href");
-                    const target = btn.getAttribute("target");
-        
-                    if (!url) return;
-        
-                    if (target === "_blank") {
-                        window.open(url, "_blank");
-                    } else {
-                        window.location.href = url;
-                    }
-                }, 600);
+
+            btn.addEventListener('click', () => {
+
+                if (btn.matches('a[href]')) return;
+
+                const url = btn.getAttribute('href');
+                const target = btn.getAttribute('target');
+
+                if (!url) return;
+
+                if (target === '_blank') {
+                    window.open(url, '_blank', 'noopener');
+                } else {
+                    window.location.href = url;
+                }
+
             });
+
         });
 
     /* EXPERIENCES */
@@ -1609,7 +1685,19 @@
     }
 
     // Manual scrollbar, keyboard and navigation clicks interrupt the magnetic effect.
-    window.addEventListener('pointerdown', stopSceneWheelGlide, { passive: true });
+    window.addEventListener('pointerdown', event => {
+
+            if (
+                event.pointerType === 'touch' &&
+                window.innerWidth <= 1100 &&
+                !event.target.closest('button, a, .navItem')
+            ) return;
+
+            stopSceneWheelGlide();
+
+        }, { passive: true });
+
+
     window.addEventListener('keydown', stopSceneWheelGlide, { passive: true });
     window.addEventListener('scroll', () => {
         if (!sceneWheelAnimating) sceneWheelTarget = window.scrollY;
@@ -1628,6 +1716,12 @@
             (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
         if (!inputDelta) return;
         event.preventDefault();
+
+        applyMagneticScroll(inputDelta);
+
+        }, { passive: false });
+
+        function applyMagneticScroll(inputDelta) {
 
         // Brief, bounded dwell after C/D capture. Unlike the old pendingSceneStop,
         // this timer does NOT wait for a glide to settle before it can expire.
@@ -1690,11 +1784,67 @@
             remaining -= step;
         }
         ensureSceneWheelGlide();
-    }, { passive: false });
+    }
 
 
 
     /* TESTING */
+
+
+    // MOBILE — MAGNETIC TOUCH SCROLL
+
+    if (window.matchMedia("(max-width: 1100px)").matches) {
+
+        let lastX = 0;
+        let lastY = 0;
+
+        window.addEventListener("touchstart", event => {
+
+            if (event.touches.length !== 1) return;
+
+            lastX = event.touches[0].clientX;
+            lastY = event.touches[0].clientY;
+
+        }, { passive: true });
+
+        window.addEventListener("touchmove", event => {
+
+            if (event.touches.length !== 1) return;
+
+            const touch = event.touches[0];
+
+            const deltaY = lastY - touch.clientY;
+            const deltaX = lastX - touch.clientX;
+
+            lastX = touch.clientX;
+            lastY = touch.clientY;
+
+            // Preserve horizontal logo interaction
+            if (Math.abs(deltaX) > Math.abs(deltaY)) return;
+
+            if (event.target instanceof Element && (
+                event.target.closest(
+                    'input, textarea, select, [contenteditable], [data-native-scroll]'
+                ) ||
+                hasIndependentVerticalScroll(event.target, deltaY)
+            )) return;
+
+            if (!deltaY || !event.cancelable) return;
+
+            event.preventDefault();
+
+            applyMagneticScroll(deltaY * 1.6);
+
+        }, { passive: false });
+
+    }
+
+
+
+
+
+
+
 
     /* COMMITS */
         loaders.loadVersion     ("beta", " 1.0.02")
@@ -1765,3 +1915,5 @@
         window.addEventListener('pointerup', endInteraction, { passive: true });
         window.addEventListener('pointercancel', endInteraction, { passive: true });
     }
+
+

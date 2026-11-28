@@ -23,6 +23,21 @@ const CONTOUR_ANGLE = 15;
 
 export function addContourLines(model) {
 
+
+    const isMobile = window.matchMedia(
+            "(max-width: 1100px)"
+        ).matches;
+
+        if (isMobile) return;
+
+
+
+
+
+
+
+
+
     const meshes = [];
 
     model.traverse(child => {
@@ -33,7 +48,11 @@ export function addContourLines(model) {
 
     const material = new LineMaterial({
         color: CONTOUR_COLOR,
-        linewidth: CONTOUR_WIDTH,
+       linewidth: CONTOUR_WIDTH * (
+                window.matchMedia(
+                    "(max-width: 1100px) and (orientation: portrait)"
+                ).matches ? 0.25 : 1
+            ),
         opacity: CONTOUR_OPACITY,
         transparent: true,
         worldUnits: false,

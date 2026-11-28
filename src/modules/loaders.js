@@ -371,8 +371,106 @@
             root.scale.setScalar(0.1); // existing layout scale; keep exported Blender coordinates
             currentPageLayout = root;
             scene.add(root);
-            clearCommonSceneAnimations?.();
-            clearCommonSceneAnimations = attachCommonSceneAnimations(root, material);
+
+
+
+
+
+
+
+
+
+
+
+                            const isMobile = window.matchMedia(
+                    "(max-width: 1068px) and (orientation: portrait)"
+                ).matches;
+
+                const initializeLayout = () => {
+                    clearCommonSceneAnimations?.();
+                    clearCommonSceneAnimations =
+                        attachCommonSceneAnimations(root, material);
+                };
+
+                if (isMobile) {
+
+                    gltfLoader.load(
+                        './assets/meshes/mainScene/mobilePicture.glb',
+
+                        mobileGltf => {
+
+                            const mobilePicture = mobileGltf.scene;
+
+                            // Verify that the new GLB contains the portrait
+                            let hasPictureFrame = false;
+
+                            mobilePicture.traverse(child => {
+                                if (
+                                    child.isMesh &&
+                                    child.name.toLowerCase().includes('pictureframe')
+                                ) {
+                                    hasPictureFrame = true;
+                                }
+                            });
+
+                            if (!hasPictureFrame) {
+                                console.warn("Mobile pictureFrame mesh not found");
+                                initializeLayout();
+                                return;
+                            }
+
+                            // Find the original picture frame
+                            const oldPictures = [];
+
+                            root.traverse(child => {
+                                if (
+                                    child !== root &&
+                                    child.name.toLowerCase().includes('pictureframe')
+                                ) {
+                                    oldPictures.push(child);
+                                }
+                            });
+
+                            // Remove the original portrait only
+                            oldPictures.forEach(child => {
+                                child.removeFromParent();
+                            });
+
+                            // Insert the mobile portrait at its exported position
+                            root.add(mobilePicture);
+
+                            initializeLayout();
+
+                        },
+
+                        undefined,
+
+                        error => {
+                            console.error("Mobile portrait loading failed", error);
+                            initializeLayout();
+                        }
+                    );
+
+                } else {
+
+                    initializeLayout();
+
+                }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         }, undefined, error => {
             console.error('[Scene] Failed to load persistent pageLayout.glb:', building, error);
         });

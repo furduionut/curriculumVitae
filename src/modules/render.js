@@ -3,7 +3,11 @@ import * as THREE from "three";
 
 const renders = (rendererWidth, rendererHeight, canvas) => {
     const render = new THREE.WebGLRenderer({antialias: true});
-    render.setPixelRatio(window.devicePixelRatio);
+    render.setPixelRatio(
+            window.innerWidth <= 1100
+                ? Math.min(window.devicePixelRatio, 2)
+                : window.devicePixelRatio
+        );
     render.setSize(rendererWidth, rendererHeight);
     canvas.appendChild(render.domElement);
     return render

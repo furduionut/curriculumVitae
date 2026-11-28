@@ -1329,231 +1329,431 @@ div[class^="geometry"] {
 }
 
 
-/* 11 / RESPONSIVE RULES — ORIGINAL BREAKPOINTS AND SCALING */
-@media (max-width: 1024px) and (min-width: 513px) and (orientation: portrait) {
+/* 11 / RESPONSIVE RULES — MOBILE & TABLET PORTRAIT
+   CSS only. The existing renderer reads the two viewport client sizes.
+   Do not edit the GSAP transforms, camera keyframes, zoom, or scene materials.
+   Preserve the original section height and font-size anchors for the timeline. */
+@media (max-width: 1100px) and (orientation: portrait) {
+    :root {
+        --mobile-gutter: clamp(8px, 2.5vw, 22px);
+        --mobile-header-center: calc(28px + env(safe-area-inset-top, 0px));
+        --mobile-nav-height: 48px;
+        --mobile-nav-gap: clamp(4px, 1.3vw, 12px);
+        --mobile-nav-top: calc(var(--mobile-header-center) + 32px);
+        --mobile-scene-height: min(250vh, 160vw);
+        --mobile-logo-height: calc(100vh - 2 * var(--mobile-header-center));
+        --mobile-logo-width: 70vw;
+        --mobile-logo-x: clamp(35px, 4vw, 70px);
+    }
+
+    /* Stable sizes while the mobile browser chrome expands/collapses. */
+    @supports (height: 100svh) {
+        :root {
+            --mobile-scene-height: min(100svh, 145vw);
+            --mobile-logo-height: calc(100svh - 2 * var(--mobile-header-center));
+        }
+    }
+
+    html {
+        overflow-x: clip;
+    }
+
+    /* Match the existing 3D scene background outside the shorter canvas.
+       This is the HTML background, not the Three.js scene or materials. */
+    html:has(#canvas > canvas) {
+        background-color: var(--background-color);
+    }
 
     .main {
         width: 100%;
-        min-width: 320px;
-        font-size: 8px;
+        min-width: 0;
+        font-size: 8px; /* original tablet value */
     }
 
-    .banner {
-        flex-wrap: wrap-reverse;
-        justify-content: space-around;
+    .projects {
+        height: 625em; /* original mobile scroll runway */
     }
 
-    .btn {
-        width: 8.5em;
-        height: 8.5em;
+    /* MAIN SCENE — shorter render area, wider aspect ratio.
+       Existing updateCanvas() handles renderer/composer and aspect.
+       No CSS transform on the renderer and no camera zoom change. */
+    #viewport {
+        width: 100%;
+        height: var(--mobile-scene-height);
+        left: 0;
+        top: max(0px, calc((100vh - var(--mobile-scene-height)) * .56));
     }
 
-    svg {
+    @supports (height: 100svh) {
+        #viewport {
+            top: max(0px, calc((100svh - var(--mobile-scene-height)) * .56));
+        }
+    }
+
+    #canvas, #canvaso {
         width: 100%;
         height: 100%;
+        min-width: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
     }
 
-    .icon {
-        width: 6.0em;
-        height: 6.0em;
+    #canvas > canvas, #canvaso > canvas {
+        display: block;
     }
 
+    /* LOGO — the original GSAP scale(.20), x and y (-50%) still run.
+       Center the resting 3D logo in the screen; the final center lands
+       at --mobile-header-center because the animation subtracts 50% height. */
+    #viewport2 {
+        left: calc((100% - var(--mobile-logo-width)) / 2);
+        top: var(--mobile-header-center);
+        width: var(--mobile-logo-width);
+        height: var(--mobile-logo-height);
+        pointer-events: none;
+    }
+
+    /* The rendered logo can receive touch without blocking the whole page.
+       Native vertical swipe remains available for scrolling; a horizontal
+       swipe over the logo rotates it with the existing OrbitControls. */
+    #canvaso > canvas {
+        pointer-events: auto;
+        touch-action: pan-y !important;
+    }
+
+    /* No transform/opacity/visibility overrides: GSAP still animates them. */
+    #text2D {
+        font-size: clamp(17px, 2.7vw, 24px);
+        line-height: 1.1;
+        /* Right edge of the final 20%-scaled logo viewport, plus a gap.
+           Matches the original GSAP x offset without editing JavaScript. */
+        left: calc(50% + var(--mobile-logo-width) * .10 - var(--mobile-logo-x) + 4px);
+        top: calc(var(--mobile-header-center) - .55em);
+        max-width: calc(50% - 24px);
+        white-space: nowrap;
+    }
+
+    /* NAVIGATION AND INFORMATION: fixed UI must not intercept logo gestures
+       in the empty area between the panels. */
     .aboutMe {
-        height: 50%;
-    }
-
-    .text2D {
-        position: fixed;
-        font-size: 1.5vh;
-        left: 50%;
-        top: 4%;
-        z-index: 1000;
-    }
-
-    .navBar {
-        height: 100%;
-        width: auto;
-    }
-
-    .infoBar {
-        padding-left: var(--general-padding);
-        width: 30em;
-        height: 60%;
-        overflow: hidden;
-    }
-
-    .infoBar div {
-        display: flex;
-        flex-direction: column;
-        align-content: center;
-        text-align: justify;
-        text-justify: inter-word;
-        gap: var(--general-gap);
-    }
-
-    .navItem {
-        padding: 0%;
-        width: 100%;
-        height: auto;
-        flex-flow: row-reverse wrap;
-        align-content: center;
-        gap: 6px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        transition: flex-grow 0.1s ease;
-        transform: translateX(50%);
-    }
-
-    .navItem a {
-        display: none;
-        opacity: 0;
-        transform: translateX(50%);
-        transition: opacity 0.25s ease, transform 0.3s ease;
-    }
-
-    .navItem.showText a {
-        display: block;
-        opacity: 1;
-        transform: translateY(0);
-    }
-
-    .navItem > icon {
-        justify-self: flex-start;
-    }
-
-    .viewport2 {
+        height: 50%; /* original tablet value */
+        top: 0;
+        z-index: 1100;
         pointer-events: none;
-
     }
 
-    .projects {
-        height: 625em;
+    #navBar {
+        position: absolute;
+        top: var(--mobile-nav-top);
+        left: var(--mobile-gutter);
+        right: var(--mobile-gutter);
+        width: auto;
+        height: var(--mobile-nav-height);
+        transform: none;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: var(--mobile-nav-gap);
+        pointer-events: auto;
     }
 
-    .expDetails > div:not(:last-child) {
+    #navBar .navItem {
+        position: relative;
         display: flex;
-        flex-flow: column wrap;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
         align-content: center;
         width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        height: 100%;
+        gap: 0;
+        padding: 3px 2px 6px;
+        border-radius: 12px;
+        /* GSAP's desktop hover x translation must not move touch columns. */
+        transform: none !important;
+        pointer-events: auto;
+        touch-action: manipulation;
+        cursor: pointer;
+    }
+
+    #navBar .navItem > .icon,
+    #navBar .navItem.glass-cutout-ready > .icon {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        transform: none;
+        pointer-events: none;
+    }
+
+    #navBar .navItem > .icon svg,
+    #navBar .navItem.glass-cutout-ready > .icon svg {
+        position: absolute;
+        top: 35%;
+        left: 50%;
+        right: auto;
+        width: clamp(19px, 4vw, 27px);
+        height: clamp(19px, 4vw, 27px);
+        transform: translate(-50%, -50%);
+    }
+
+    /* Real labels are visible on touch, even when the browser emulates hover. */
+    #navBar .navItem > a,
+    #navBar .navItem.showText > a {
+        display: block !important;
+        position: relative;
+        inset: auto;
+        max-width: 100%;
+        margin: 0;
+        font-size: clamp(8px, 2.05vw, 11px);
+        font-weight: var(--font-weight-regular);
+        line-height: 1.15;
+        color: var(--text-on-glass);
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        opacity: 1 !important;
+        visibility: visible;
+        transform: none !important;
+        transition: none;
+        pointer-events: none;
+        z-index: 3;
+    }
+
+    #infoBar {
+        top: calc(var(--mobile-nav-top) + var(--mobile-nav-height) + 12px);
+        right: var(--mobile-gutter);
+        width: min(42%, 340px);
+        height: auto;
+        max-height: 35vh;
+        padding: 12px 14px;
+        border-radius: 14px;
+        overflow: auto;
+        overscroll-behavior-y: auto;
+        touch-action: pan-y;
+        pointer-events: auto;
+        /* Keep the original translate, filter, opacity and GSAP motion. */
+    }
+
+    #infoBar > .infobar-content {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        text-align: left;
+        line-height: 1.35;
+    }
+
+    #infoBar h1 { font-size: clamp(16px, 2.5vw, 22px); }
+    #infoBar h2 { font-size: clamp(13px, 1.8vw, 16px); }
+    #infoBar h3, #infoBar p { font-size: clamp(11px, 1.5vw, 13px); }
+    #infoBar p { line-height: 1.4; }
+
+    /* PROJECT CONTROLS — size/layout only; GSAP visibility is unchanged. */
+    #controls {
+        width: min(calc(100% - 2 * var(--mobile-gutter)), 760px);
+        bottom: max(3%, env(safe-area-inset-bottom, 0px));
+        gap: var(--mobile-nav-gap);
+    }
+
+    #controls > .navBtn {
+        width: clamp(60px, 14vw, 132px);
+        touch-action: manipulation;
+    }
+
+    #controls > .project-nav-center {
+        width: clamp(78px, 17vw, 146px);
+    }
+
+    #controls > .prevBtn,
+    #controls > .nextBtn {
+        bottom: 13vh;
+    }
+
+    /* Content chapters: retain the existing backgrounds and glass masks. */
+    .informations > .chapter {
+        width: calc(100% - 2 * var(--mobile-gutter));
+        max-width: var(--content-max-width);
+    }
+
+    #abilities .banner,
+    #contacts .banner,
+    #experiences .experience.banner {
+        display: flex;
+        flex-flow: row wrap;
+        justify-content: center;
+        align-content: center;
+        gap: clamp(6px, 1.5vw, 14px);
+        padding: 8px;
+    }
+
+    #abilities .btn,
+    #contacts .btn,
+    #experiences .experience.banner > .btn {
+        flex: 0 0 auto;
+        margin: 0;
+        width: clamp(68px, 12vw, 96px);
+        height: clamp(68px, 12vw, 96px);
+        font-size: clamp(10px, 1.35vw, 12px);
+        touch-action: manipulation;
+    }
+
+    #abilities .btn .icon,
+    #contacts .btn .icon,
+    #experiences .experience.banner > .btn .icon {
+        width: 100%;
+        height: 100%;
+        padding: 9px;
+        line-height: 1.15;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    #experiences .experience img {
+        width: 65%;
+        height: 65%;
+        object-fit: contain;
+    }
+
+    #experiences .expDetails {
+        width: 100%;
+        max-width: 100%;
+        padding: 16px 10px;
+        gap: 15px;
+        font-size: clamp(10px, 1.35vw, 12px);
+    }
+
+    /* Keep show/hide logic and inline height animation of the panel. */
+    #expDetails > div:not(.timeline) {
+        display: flex;
+        flex-flow: column nowrap;
+        align-self: stretch;
+        align-items: center;
+        width: 100%;
+        min-width: 0;
         height: auto;
     }
 
-    .timeline {
+    #expDetails > div:not(.timeline) .content {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 12px;
+        overflow-wrap: anywhere;
+        text-align: center;
+    }
+
+    #expDetails > div:not(.timeline) .geometry-up,
+    #expDetails > div:not(.timeline) .geometry-down {
+        left: auto;
+        right: auto;
+        width: auto;
+        max-width: 92%;
+        height: auto;
+        min-height: 1.5em;
+        padding: 5px 12px;
+        text-align: center;
+    }
+
+    #expDetails .expDescription {
+        padding-left: 1.3em;
+        text-align: left;
+    }
+
+    #expDetails .timeline,
+    #expDetails .pointCloud {
         display: none;
     }
 
-    .pointCloud {
-        display: none;
+    .scroll-indicator {
+        bottom: max(8%, calc(env(safe-area-inset-bottom, 0px) + 20px));
     }
 }
 
+/* Narrow phones (including Samsung 360–412px and iPhone 430px).
+   Width-based rather than device/browser identification. */
 @media (max-width: 512px) and (orientation: portrait) {
-
-    .main {
-        width: 100%;
-        min-width: 320px;
-        font-size: 6px;
+    :root {
+        --mobile-header-center: calc(25px + env(safe-area-inset-top, 0px));
+        --mobile-logo-width: 100vw;
+        --mobile-scene-height: min(100vh, 125vw);
     }
 
-    .banner {
-        flex-wrap: wrap-reverse;
-        justify-content: space-around;
+    @supports (height: 100svh) {
+        :root { --mobile-scene-height: min(100svh, 125vw); }
     }
 
-    .btn {
-        width: 8.5em;
-        height: 8.5em;
+    .main { font-size: 6px; } /* original phone value */
+    .aboutMe { height: 35%; } /* original phone value */
+
+    #text2D {
+        font-size: clamp(17px, 4.65vw, 23px);
     }
 
-    svg {
-        width: 100%;
-        height: 100%;
-    }
-
-    .text2D {
-        position: fixed;
-        font-size: 12vh;
-        left: 50%;
-        top: 4%;
-    }
-
-    .navBar {
-        height: auto;
+    #infoBar {
+        left: var(--mobile-gutter);
+        right: var(--mobile-gutter);
         width: auto;
+        max-height: 26vh;
+        padding: 10px 12px;
     }
 
-    .infoBar {
-        padding-left: var(--general-padding);
-        width: 30em;
-        height: auto;
-        overflow: hidden;
+    #controls > .navBtn { width: clamp(62px, 20vw, 90px); }
+    #controls > .project-nav-center { width: clamp(78px, 24vw, 110px); }
+    #controls > .prevBtn, #controls > .nextBtn { bottom: 8vh; }
+
+    #abilities .banner {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .infoBar div {
-        display: flex;
-        flex-direction: column;
-        align-content: center;
-        text-align: justify;
-        text-justify: inter-word;
-        gap: var(--general-gap);
+    #experiences .experience.banner {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .navItem {
-        padding: 0%;
+    #abilities .btn,
+    #experiences .experience.banner > .btn {
         width: 100%;
         height: auto;
-        flex-flow: row-reverse wrap;
-        align-content: center;
-        gap: 0px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        transition: flex-grow 0.1s ease;
-        transform: translateX(50%);
+        min-height: 60px;
+        aspect-ratio: 1;
     }
 
-    .navItem a {
-        display: none;
-        opacity: 0;
-        transform: translateX(50%);
-        transition: opacity 0.25s ease, transform 0.3s ease;
+    #contacts .btn {
+        width: clamp(56px, 16vw, 74px);
+        height: clamp(56px, 16vw, 74px);
     }
 
-    .navItem.showText a {
-        display: block;
-        opacity: 1;
-        transform: translateY(0);
-    }
-
-    .navItem > icon {
-        justify-self: flex-start;
-    }
-
-    .viewport2 {
-        pointer-events: none;
-    }
-
-    .projects {
-        height: 625em;
-    }
-
-    .expDetails > div:not(:last-child) {
-        display: flex;
-        flex-flow: column wrap;
-        align-content: center;
-        width: 100%;
-        height: auto;
-    }
-
-    .timeline {
-        display: none;
-    }
-
-    .pointCloud {
-        display: none;
+    #abilities .btn .icon,
+    #contacts .btn .icon,
+    #experiences .experience.banner > .btn .icon {
+        font-size: clamp(9px, 2.5vw, 11px);
+        padding: 6px;
     }
 }
+
+/* Especially narrow Android viewport: do not fall back to desktop. */
+@media (max-width: 390px) and (orientation: portrait) {
+    :root {
+        --mobile-gutter: 8px;
+        --mobile-nav-gap: 4px;
+        --mobile-scene-height: min(100vh, 118vw);
+    }
+
+    @supports (height: 100svh) {
+        :root { --mobile-scene-height: min(100svh, 118vw); }
+    }
+
+    #navBar .navItem > a { font-size: 8px; }
+    #infoBar { max-height: 25vh; }
+    #controls > .navBtn { width: 65px; }
+    #controls > .project-nav-center { width: 86px; }
+}
+
+/* Existing landscape rules remain intact below. */
 
 @media (max-width: 1280px) and (min-width: 256px) and (orientation: landscape) {
 
@@ -1715,4 +1915,234 @@ div[class^="geometry"] {
 /* Smooth text color transition */
 #experiences .experience.banner > .btn .icon {
     transition: color 950ms ease-in-out;
+}
+
+/* 12 / UI-only loading and touch polish — no camera or scene changes. */
+html {
+    background-color: var(--first-background-color);
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Before the first GSAP set(), keep the project controls hidden.
+   Inline GSAP autoAlpha values take precedence after initialization. */
+.controls > .navBtn {
+    opacity: 0;
+    visibility: hidden;
+}
+
+html:has(#loading-page) .controls {
+    visibility: hidden !important;
+}
+html:has(#loading-page) .controls > .navBtn {
+    visibility: hidden !important;
+}
+
+#loading-page {
+    z-index: 100000 !important;
+}
+
+/* The JS still adds .highlight-outline; suppress only the old red effect
+   within Experience without disabling its actual panel transition. */
+#experiences.highlight-outline,
+#experiences .highlight-outline {
+    outline: none !important;
+    animation: none !important;
+}
+#experiences,
+#experiences .experience.banner {
+    outline: none !important;
+}
+
+/* Preserve the uploaded selected/inactive text colors and keyboard focus. */
+#navBar .navItem,
+.controls button,
+.controls g[role="button"],
+#abilities .btn,
+#contacts .btn,
+#experiences .experience.banner > .btn {
+    -webkit-tap-highlight-color: transparent;
+}
+
+
+@media (max-width: 700px) and (orientation: portrait) {
+    #viewport {
+        transform: scale(2);
+        transform-origin: center center;
+    }
+        #canvas {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+}
+
+/* MOBILE — LOGO LAYER AND SCROLL FADE */
+
+
+
+
+/* MOBILE — CENTERED BRAND */
+@media (max-width: 1100px) and (orientation: portrait) {
+
+    :root {
+        --brand-mark-width: 36px;
+        --brand-gap: 8px;
+        --brand-text-width: 100px;
+    }
+
+    #viewport2 {
+        top: var(--mobile-header-center);
+    }
+
+    #text2D {
+        font-size: 19px;
+        width: max-content;
+        max-width: none;
+        line-height: 1.1;
+
+        top: calc(var(--mobile-header-center) - .55em);
+
+        left: calc(
+            50% +
+            (var(--brand-mark-width) +
+            var(--brand-gap) -
+            var(--brand-text-width)) / 2 - 2px
+        );
+    }
+}
+
+/* TABLET */
+@media (min-width: 769px) and (max-width: 1100px)
+and (orientation: portrait) {
+
+    :root {
+        --brand-mark-width: 48px;
+        --brand-gap: 10px;
+    }
+
+    #text2D {
+        font-size: 23px;
+    }
+}
+
+
+
+/* MOBILE — DISABLE ELASTIC SCROLL */
+
+
+
+/* MOBILE — NAVIGATION ABOVE ALL CONTENT */
+
+@media (max-width: 1100px) {
+
+    .aboutMe {
+        z-index: 8000 !important;
+    }
+
+    #navBar {
+        z-index: 9000 !important;
+        pointer-events: auto;
+    }
+
+    #navBar .navItem {
+        z-index: 1;
+        pointer-events: auto;
+    }
+
+    #controls {
+        z-index: 9000 !important;
+    }
+
+}
+
+/* GLOBAL — REMOVE CLICK AND TAP HIGHLIGHT */
+
+* {
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+.btn:focus:not(:focus-visible),
+.navItem:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible) {
+    outline: none !important;
+}
+
+/* Disable old flashing outlines */
+
+.highlight-outline {
+    animation: none !important;
+    outline: none !important;
+}
+
+/* GLOBAL — DISABLE BLUE CLICK RECTANGLE */
+
+a,
+button,
+.btn,
+.navItem,
+[role="button"],
+a *,
+button *,
+.btn *,
+.navItem *,
+[role="button"] * {
+    -webkit-tap-highlight-color: transparent !important;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+a:active,
+button:active,
+.btn:active,
+.navItem:active,
+[role="button"]:active {
+    outline: none !important;
+}
+
+a::selection,
+.btn::selection,
+.btn *::selection {
+    background: transparent;
+}
+
+/* Prevent interaction with decorative contact SVGs */
+
+#contacts .btn .icon,
+#contacts .btn .icon * {
+    pointer-events: none;
+}
+
+/* MOBILE — BRAND ALWAYS ON TOP */
+
+/* MOBILE — BRAND ALWAYS ON TOP */
+
+@media (max-width: 1100px) and (orientation: portrait) {
+
+    :root {
+        --brand-mark-width: 60px;
+        --brand-gap: 12px;
+    }
+
+    #viewport2 {
+        z-index: 10000 !important;
+    }
+
+    #text2D {
+        z-index: 10001 !important;
+        pointer-events: none;
+    }
+}
+
+/* TABLETS */
+
+@media (min-width: 769px) and (max-width: 1100px)
+and (orientation: portrait) {
+
+    :root {
+        --brand-mark-width: 80px;
+        --brand-gap: 14px;
+    }
 }
