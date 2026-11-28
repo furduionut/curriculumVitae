@@ -1541,35 +1541,37 @@
         const section2startPos = parseInt(getComputedStyle(section1).height) - parseInt(getComputedStyle(section2).height);
         const experienceStartPos = section2startPos + parseInt(getComputedStyle(experiencesBody).height) + parseInt(getComputedStyle(abilitiesBody).height)*2.575;
 
-        sectionsBtns.forEach((e)=>{e.addEventListener("click", 
-            ()=>{
+        sectionsBtns.forEach((e) => {
+            e.addEventListener("click", () => {
+
                 switch (e.id) {
+
                     case 'navGreeting':
                         loaders.loadScroll(sectionHeight * 0);
-                        loaders.loadPress(document.getElementById('canvaso'));
                         break;
-    
+
                     case 'navAboutMe':
-                        loaders.loadScroll(getMaxScroll() * (sceneAnchors.aboutMe / REFERENCE_SCROLL));
-                        loaders.loadPress(document.querySelector('.aboutMe'));
+                        loaders.loadScroll(
+                            getMaxScroll() * (sceneAnchors.aboutMe / REFERENCE_SCROLL)
+                        );
                         break;
-                    
+
                     case 'navProjects':
-                        loaders.loadScroll(getMaxScroll() * (cameraScrollPoints[2] / REFERENCE_SCROLL));
-                        loaders.loadPress(document.querySelectorAll('.navBtn'));
+                        loaders.loadScroll(
+                            getMaxScroll() * (cameraScrollPoints[2] / REFERENCE_SCROLL)
+                        );
                         break;
-    
+
                     case 'navExperiences':
                         loaders.loadScroll(experienceStartPos);
-                        loaders.loadPress(document.querySelector('.experiences'));
                         break;
-    
+
                     case 'navContacts':
                         loaders.loadScroll(section12);
-                        loaders.loadPress(contactsBanner);
                         break;
-            }
-        })});
+                }
+            });
+        });
 
 
     /* SCENE SCROLL RESISTANCE — About Me and Projects ONLY
