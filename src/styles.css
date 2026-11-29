@@ -317,6 +317,7 @@ svg {
     font-size: 6px;
     letter-spacing: 0.04em;
     z-index: 99999;
+    -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
 }
 
@@ -1340,10 +1341,12 @@ div[class^="geometry"] {
         --mobile-nav-height: 48px;
         --mobile-nav-gap: clamp(4px, 1.3vw, 12px);
         --mobile-nav-top: calc(var(--mobile-header-center) + 32px);
-        --mobile-scene-height: min(250vh, 160vw);
+        --mobile-scene-height: min(100vh, 145vw);
         --mobile-logo-height: calc(100vh - 2 * var(--mobile-header-center));
         --mobile-logo-width: 70vw;
-        --mobile-logo-x: clamp(35px, 4vw, 70px);
+        --brand-mark-width: 9vw;
+        --brand-gap: 1vw;
+        --brand-text-width: 100px;
     }
 
     /* Stable sizes while the mobile browser chrome expands/collapses. */
@@ -1411,27 +1414,28 @@ div[class^="geometry"] {
         top: var(--mobile-header-center);
         width: var(--mobile-logo-width);
         height: var(--mobile-logo-height);
+        z-index: 10000 !important;
         pointer-events: none;
     }
 
-    /* The rendered logo can receive touch without blocking the whole page.
-       Native vertical swipe remains available for scrolling; a horizontal
-       swipe over the logo rotates it with the existing OrbitControls. */
+    /* Mouse-capable portrait displays keep the original logo interaction.
+       Touch-only devices are handled by the shared touch profile below. */
     #canvaso > canvas {
         pointer-events: auto;
         touch-action: pan-y !important;
     }
 
-    /* No transform/opacity/visibility overrides: GSAP still animates them. */
+    /* Consolidated portrait brand placement. GSAP still owns transforms and opacity. */
     #text2D {
-        font-size: clamp(17px, 2.7vw, 24px);
+        font-size: 19px;
+        width: max-content;
+        max-width: none;
         line-height: 1.1;
-        /* Right edge of the final 20%-scaled logo viewport, plus a gap.
-           Matches the original GSAP x offset without editing JavaScript. */
-        left: calc(50% + var(--mobile-logo-width) * .10 - var(--mobile-logo-x) + 4px);
+        left: calc(50% + (var(--brand-mark-width) + var(--brand-gap) - var(--brand-text-width)) / 2 - 2px);
         top: calc(var(--mobile-header-center) - .55em);
-        max-width: calc(50% - 24px);
         white-space: nowrap;
+        z-index: 10001 !important;
+        pointer-events: none;
     }
 
     /* NAVIGATION AND INFORMATION: fixed UI must not intercept logo gestures
@@ -1526,31 +1530,32 @@ div[class^="geometry"] {
     }
 
     #infoBar {
-        top: calc(var(--mobile-nav-top) + var(--mobile-nav-height) + 12px);
-        right: var(--mobile-gutter);
-        width: min(42%, 340px);
-        height: auto;
-        max-height: 35vh;
-        padding: 12px 14px;
-        border-radius: 14px;
-        overflow: auto;
-        overscroll-behavior-y: auto;
-        touch-action: pan-y;
-        pointer-events: auto;
-        /* Keep the original translate, filter, opacity and GSAP motion. */
+    top: calc(var(--mobile-nav-top) + var(--mobile-nav-height) + 12px);
+    right: var(--mobile-gutter);
+    width: min(42%, 340px);
+    height: auto;
+    max-height: 35vh;
+    max-height: 35svh;
+    padding: 14px 18px 14px 16px;   /* mai mult aer în dreapta */
+    border-radius: 14px;
+    overflow: auto;
+    overscroll-behavior-y: auto;
+    touch-action: pan-y;
+    pointer-events: auto;
     }
 
     #infoBar > .infobar-content {
-        min-width: 0;
-        overflow-wrap: anywhere;
-        text-align: left;
-        line-height: 1.35;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+    line-height: 1.35;
+    padding-right: 4px;   /* mic spațiu intern suplimentar */
     }
 
-    #infoBar h1 { font-size: clamp(16px, 2.5vw, 22px); }
-    #infoBar h2 { font-size: clamp(13px, 1.8vw, 16px); }
-    #infoBar h3, #infoBar p { font-size: clamp(11px, 1.5vw, 13px); }
-    #infoBar p { line-height: 1.4; }
+    #infoBar h1 { font-size: clamp(14px, 2.1vw, 19px); }
+    #infoBar h2 { font-size: clamp(12px, 1.6vw, 14px); }
+    #infoBar h3, #infoBar p { font-size: clamp(10px, 1.25vw, 12px); }
+    #infoBar p { line-height: 1.35; }
 
     /* PROJECT CONTROLS — size/layout only; GSAP visibility is unchanged. */
     #controls {
@@ -1571,6 +1576,7 @@ div[class^="geometry"] {
     #controls > .prevBtn,
     #controls > .nextBtn {
         bottom: 13vh;
+        bottom: 13svh;
     }
 
     /* Content chapters: retain the existing backgrounds and glass masks. */
@@ -1688,21 +1694,18 @@ div[class^="geometry"] {
     .main { font-size: 6px; } /* original phone value */
     .aboutMe { height: 35%; } /* original phone value */
 
-    #text2D {
-        font-size: clamp(17px, 4.65vw, 23px);
-    }
-
     #infoBar {
         left: var(--mobile-gutter);
         right: var(--mobile-gutter);
         width: auto;
         max-height: 26vh;
+        max-height: 26svh;
         padding: 10px 12px;
     }
 
     #controls > .navBtn { width: clamp(62px, 20vw, 90px); }
     #controls > .project-nav-center { width: clamp(78px, 24vw, 110px); }
-    #controls > .prevBtn, #controls > .nextBtn { bottom: 8vh; }
+    #controls > .prevBtn, #controls > .nextBtn { bottom: 8vh; bottom: 8svh; }
 
     #abilities .banner {
         display: grid;
@@ -1748,39 +1751,39 @@ div[class^="geometry"] {
     }
 
     #navBar .navItem > a { font-size: 8px; }
-    #infoBar { max-height: 25vh; }
+    #infoBar { max-height: 25vh; max-height: 25svh; }
     #controls > .navBtn { width: 65px; }
     #controls > .project-nav-center { width: 86px; }
 }
 
-/* Existing landscape rules remain intact below. */
+/* Original non-touch landscape rules. Touch landscape is defined below. */
 
 @media (max-width: 1280px) and (min-width: 256px) and (orientation: landscape) {
 
-    .aboutMe {
+    :where(html:not(.touch-device)) .aboutMe {
         height: auto;
     }
 
-    .navBar {
+    :where(html:not(.touch-device)) .navBar {
         height: auto;
         left: -2%;
         width: auto;
     }
 
-    .infoBar {
+    :where(html:not(.touch-device)) .infoBar {
         width: 30em;
         height: 100%;
         white-space: normal;
         overflow-wrap: break-word;
     }
 
-    .navItem > icon {
+    :where(html:not(.touch-device)) .navItem > icon {
         width: 3.5em;
         height: 3.5em;
         justify-self: flex-start;
     }
 
-    .navItem {
+    :where(html:not(.touch-device)) .navItem {
         padding: 0%;
         padding-left: var(--general-padding);
         width: 100%;
@@ -1788,7 +1791,7 @@ div[class^="geometry"] {
         flex-flow: row-reverse wrap;
     }
 
-    .timeline {
+    :where(html:not(.touch-device)) .timeline {
         display: none;
     }
 }
@@ -1976,60 +1979,14 @@ html:has(#loading-page) .controls > .navBtn {
     }
 }
 
-/* MOBILE — LOGO LAYER AND SCROLL FADE */
-
-
-
-
-/* MOBILE — CENTERED BRAND */
-@media (max-width: 1100px) and (orientation: portrait) {
-
+/* Portrait tablets — final brand dimensions from the existing stylesheet. */
+@media (min-width: 769px) and (max-width: 1100px) and (orientation: portrait) {
     :root {
-        --brand-mark-width: 36px;
-        --brand-gap: 8px;
-        --brand-text-width: 100px;
+        --brand-mark-width: 6vw;
+        --brand-gap: 0.75vw;
     }
-
-    #viewport2 {
-        top: var(--mobile-header-center);
-    }
-
-    #text2D {
-        font-size: 19px;
-        width: max-content;
-        max-width: none;
-        line-height: 1.1;
-
-        top: calc(var(--mobile-header-center) - .55em);
-
-        left: calc(
-            50% +
-            (var(--brand-mark-width) +
-            var(--brand-gap) -
-            var(--brand-text-width)) / 2 - 2px
-        );
-    }
+    #text2D { font-size: 23px; }
 }
-
-/* TABLET */
-@media (min-width: 769px) and (max-width: 1100px)
-and (orientation: portrait) {
-
-    :root {
-        --brand-mark-width: 48px;
-        --brand-gap: 10px;
-    }
-
-    #text2D {
-        font-size: 23px;
-    }
-}
-
-
-
-/* MOBILE — DISABLE ELASTIC SCROLL */
-
-
 
 /* MOBILE — NAVIGATION ABOVE ALL CONTENT */
 
@@ -2115,34 +2072,350 @@ a::selection,
     pointer-events: none;
 }
 
-/* MOBILE — BRAND ALWAYS ON TOP */
 
-/* MOBILE — BRAND ALWAYS ON TOP */
+/* 13 / TOUCH DEVICE PROFILE — shared with loaders.js and scripts.js.
+   Do not change the main em-based scroll runway or the GSAP logo transforms. */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
 
-@media (max-width: 1100px) and (orientation: portrait) {
+html.touch-device {
+    overscroll-behavior: none;
+    overflow-x: hidden; /* fallback for older WebKit */
+    overflow-x: clip;
+}
 
-    :root {
-        --brand-mark-width: 60px;
-        --brand-gap: 12px;
+html.touch-device body.main {
+    min-width: 0;
+    overflow-x: visible; /* fallback for older WebKit */
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
+/* Native vertical page gestures are replaced by the deliberate swipe handler.
+   Keep the real document scroller usable by ScrollTrigger and navigation clicks. */
+html.swipe-navigation {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    scroll-behavior: auto !important;
+    touch-action: pinch-zoom;
+}
+
+html.swipe-navigation body.main {
+    overscroll-behavior: none;
+}
+
+html.touch-device #viewport2,
+html.touch-device #canvaso,
+html.touch-device #canvaso canvas {
+    pointer-events: none !important;
+}
+
+html.touch-device #viewport2 { z-index: 10000 !important; }
+html.touch-device #text2D { z-index: 10001 !important; pointer-events: none; }
+
+/* Preserve readable independent info-panel scrolling, including on iOS. */
+html.touch-device #infoBar {
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
+    -webkit-overflow-scrolling: touch;
+}
+
+
+html.touch-device #navBar .navItem > a {
+    font-size: 11px !important;
+    line-height: 1.2;
+}
+html.touch-device #abilities .btn .icon,
+html.touch-device #contacts .btn .icon,
+html.touch-device #experiences .btn .icon {
+    font-size: 11px;
+    line-height: 1.25;
+}
+html.touch-device .scroll-text { font-size: 16px !important; }
+
+/* 14 / TOUCH LANDSCAPE — original desktop scene, desktop-inspired UI.
+   No CSS scale on the main viewport; the logo's GSAP transforms stay intact. */
+@media (orientation: landscape) {
+    html.touch-device #viewport {
+        width: 100%;
+        height: 100vh;
+        height: 100svh;
+        top: 0;
+        left: 0;
+        transform: none;
     }
-
-    #viewport2 {
-        z-index: 10000 !important;
+    html.touch-device #viewport2 {
+        width: 70%;
+        height: 100vh;
+        height: 100svh;
+        left: 15%;
+        top: 5%;
     }
-
-    #text2D {
-        z-index: 10001 !important;
+    html.touch-device #text2D {
+        font-size: clamp(17px, 2.5vw, 25px);
+    }
+    html.touch-device .aboutMe {
+        top: 12%;
+        height: 80%;
         pointer-events: none;
+        z-index: 8000;
+    }
+    html.touch-device #navBar {
+        position: absolute;
+        left: env(safe-area-inset-left, 0px);
+        top: 0;
+        width: clamp(100px, 16vw, 150px);
+        height: auto;
+        transform: none;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        pointer-events: auto;
+        z-index: 9000;
+    }
+    html.touch-device #navBar .navItem {
+        position: relative;
+        min-height: 44px;
+        width: 100%;
+        transform: none !important;
+        pointer-events: auto;
+    }
+    html.touch-device #navBar .navItem > a {
+        display: block !important;
+        position: absolute;
+        top: 50%;
+        left: 8px;
+        right: 38px;
+        max-width: none;
+        opacity: 1 !important;
+        visibility: visible;
+        transform: translateY(-50%) !important;
+        white-space: normal;
+        text-align: left;
+        pointer-events: none;
+        color: var(--text-on-glass);
+        z-index: 3;
+    }
+    html.touch-device #navBar .navItem > .icon,
+    html.touch-device #navBar .navItem.glass-cutout-ready > .icon {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        transform: none;
+        pointer-events: none;
+    }
+    html.touch-device #navBar .navItem > .icon svg,
+    html.touch-device #navBar .navItem.glass-cutout-ready > .icon svg {
+        position: absolute;
+        left: auto;
+        right: 6px;
+        top: 50%;
+        width: 27px;
+        height: 27px;
+        transform: translateY(-50%);
+    }
+    html.touch-device #infoBar {
+        right: env(safe-area-inset-right, 0px);
+        width: clamp(165px, 30vw, 340px);
+        max-height: 75vh;
+        max-height: 75svh;
+        height: auto;
+        padding: 12px;
+        overflow: auto;
+        overflow-wrap: break-word;
+        pointer-events: auto;
+    }
+    html.touch-device #controls {
+        bottom: max(4%, env(safe-area-inset-bottom, 0px));
+        z-index: 9000;
+    }
+    html.touch-device #controls > .navBtn { width: clamp(60px, 9vw, 100px); }
+    html.touch-device #controls > .prevBtn,
+    html.touch-device #controls > .nextBtn {
+        bottom: 27vh;
+        bottom: 27svh;
+    }
+    html.touch-device #controls > .project-nav-center { width: clamp(80px, 13vw, 140px); }
+}
+
+/* 15 / WEBKIT AND CROSS-BROWSER FALLBACKS
+   Retain the original material design on browsers supporting blur and masks. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass,
+    :is(#navBar .navItem.glass, #abilities .btn, #contacts .btn).glass-cutout-ready::before,
+    :is(#contacts .btn, #abilities .btn):not(.glass-cutout-ready) {
+        background: rgba(165, 178, 221, 0.85);
     }
 }
 
-/* TABLETS */
+@supports not (((mask-image: linear-gradient(black, black)) and (mask-composite: exclude)) or ((-webkit-mask-image: linear-gradient(black, black)) and (-webkit-mask-composite: xor))) {
+    :is(#navBar .navItem.glass, #abilities .btn, #contacts .btn).glass-cutout-ready {
+        background: var(--glass-gradient) !important;
+        border: 1px solid var(--glass-border);
+    }
+    .glass-cutout-ready::before,
+    .glass-cutout-ready::after,
+    .glass-cutout-ready > .icon::before { display: none !important; }
+    .glass-cutout-ready .icon svg,
+    .glass-cutout-ready .icon img { opacity: 1 !important; }
+}
 
-@media (min-width: 769px) and (max-width: 1100px)
-and (orientation: portrait) {
 
-    :root {
-        --brand-mark-width: 80px;
-        --brand-gap: 14px;
+
+/* MOBILE PORTRAIT — COMPACT INFO BAR */
+
+@media (max-width: 1100px) and (orientation: portrait) {
+
+    #infoBar {
+        max-height: none;
+        height: auto;
+        padding: 12px 16px;
+        overflow: visible;
+        align-items: flex-start;
+    }
+
+    #infoBar > .infobar-content {
+        padding: 0;
+        line-height: 1.35;
+    }
+
+    #infoBar h1 {
+        font-size: clamp(16px, 2.5vw, 22px);
+    }
+
+    #infoBar h2 {
+        font-size: clamp(13px, 1.8vw, 16px);
+    }
+
+    #infoBar h3,
+    #infoBar p {
+        font-size: clamp(11px, 1.5vw, 13px);
+        line-height: 1.4;
+    }
+}
+
+
+/* LANDSCAPE MOBILE — DESKTOP COMPOSITION */
+
+@media (orientation: landscape) and (max-height: 600px) {
+
+    html.touch-device {
+        --landscape-header-center: 9vh;
+        --landscape-brand-width: 4.5vw;
+        --landscape-brand-gap: 0.8vw;
+    }
+
+    /* Main 3D scene */
+
+    html.touch-device #viewport {
+        width: 100vw;
+        height: 100vh;
+        height: 100svh;
+        transform: scale(1.25);
+        transform-origin: center center;
+    }
+
+    /* Reduce overlapping background gradients */
+
+    html.touch-device .start {
+        height: 18vh;
+    }
+
+    html.touch-device .end {
+        height: 16vh;
+    }
+
+    /* Logo and Architizer */
+
+    html.touch-device #viewport2 {
+        top: var(--landscape-header-center);
+        left: 15vw;
+        width: 70vw;
+        height: calc(100svh - 2 * var(--landscape-header-center));
+    }
+
+    html.touch-device #text2D {
+        font-size: 2.5vw;
+        line-height: 1.1;
+
+        top: calc(var(--landscape-header-center) - 0.55em);
+
+        left: calc(
+            50% +
+            (var(--landscape-brand-width) +
+            var(--landscape-brand-gap) -
+            var(--brand-text-width, 13vw)) / 2
+        );
+    }
+
+    /* Desktop-style navigation */
+
+    html.touch-device #navBar {
+        width: 15vw;
+        gap: 1vh;
+    }
+
+    html.touch-device #navBar .navItem {
+        min-height: 10vh;
+    }
+
+    /* Description panel — full text, no internal scroll or clipped right edge. */
+    html.touch-device #infoBar {
+        top: 2vh;
+        right: calc(2vw + env(safe-area-inset-right, 0px));
+        width: 26vw;
+        height: auto;
+        max-height: none;
+        padding: 2vh 1.5vw;
+        border-radius: 1.5vw;
+        overflow: visible;
+        overflow-wrap: break-word;
+        align-items: flex-start;
+    }
+
+    html.touch-device #infoBar > .infobar-content {
+        width: 100%;
+        padding: 0;
+        min-width: 0;
+        overflow-wrap: break-word;
+    }
+
+    html.touch-device #infoBar h1 {
+        font-size: 1.8vw;
+        margin-bottom: 0.6vh;
+    }
+
+    html.touch-device #infoBar h2 {
+        font-size: 1.4vw;
+    }
+
+    html.touch-device #infoBar h3,
+    html.touch-device #infoBar p {
+        font-size: 1.25vw;
+        line-height: 1.35;
+    }
+
+    /* Project controls — proportional to viewport width and height. */
+    html.touch-device #controls {
+        width: 60vw;
+        bottom: 3vh;
+        gap: 1vw;
+    }
+
+    html.touch-device #controls > .navBtn {
+        width: min(6vw, 11vh);
+    }
+
+    html.touch-device #controls > .project-nav-center {
+        width: min(8vw, 16vh);
+    }
+
+    html.touch-device #controls > .prevBtn,
+    html.touch-device #controls > .nextBtn {
+        bottom: 18vh;
     }
 }

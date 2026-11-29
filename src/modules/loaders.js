@@ -15,6 +15,20 @@
     import { createUnlitMaterial } from './selectiveLighting.js';
     import { addContourLines } from './3Dcontour.js';
 
+    /* DEVICE PROFILES — shared by loaders and scripts.js.
+       Compact portrait: no contextual GLBs, alternate layout.
+       Landscape and wide tablets: original scene assets. */
+    export const isTouchDevice = window.matchMedia(
+        '(pointer: coarse) and (hover: none)'
+    ).matches;
+    export const compactPortraitMedia = window.matchMedia(
+        '(max-width: 900px) and (orientation: portrait) and (pointer: coarse) and (hover: none)'
+    );
+    export const isCompactPortrait = compactPortraitMedia.matches;
+    export const isPhone = isTouchDevice &&
+        Math.min(window.screen.width, window.screen.height) <= 600;
+    export const useSwipeNavigation = isPhone || isCompactPortrait;
+
 
     
     const infoSection = document.querySelector('.informations')
@@ -252,7 +266,7 @@
         const scrollIndicator       = document.createElement('div');
         const scrollText            = document.createElement('div');
 
-        scrollText.innerHTML        = 'scroll';
+        scrollText.textContent      = isTouchDevice ? 'swipe' : 'scroll';
 
         scrollIndicator.className   = 'scroll-indicator';
         scrollText.className        = 'scroll-text';
@@ -348,13 +362,13 @@
         return element;
         }
         
-    // PERSISTENT SCENE: pageLayout.glb = desk, picture frame and greeting image only.
-    // The three house-specific contexts are cached by ContextSceneManager.
+    /* PERSISTENT SCENE — context is never requested in compact portrait.
+       Mobile layout contains the existing desk, picture frame, lamp and light,
+       at their mobile-specific exported positions. The old mobilePicture.glb
+       remains a fallback until the new full mobile layout is exported. */
     function loadingNeighbor(scene, light, building, material) {
-        if (!contextManager) {
+        if (!isCompactPortrait && !contextManager) {
             contextManager = new ContextSceneManager(scene, gltfLoader);
-            // Preload all contexts; Bacau is the initial project, so its slot will
-            // appear as soon as the GLB loads (not only after the house callback).
             contextManager.preload().then(results => {
                 const failed = results.filter(result => result.status === 'rejected');
                 if (failed.length) {
@@ -362,121 +376,73 @@
                 }
             });
         }
-        if (currentPageLayout) return; // common scene is loaded once
+        if (currentPageLayout) return;
 
-        gltfLoader.load(building, gltf => {
-            const root = gltf.scene;
+        const mobileLayoutPath = './assets/meshes/mainScene/pageLayout_Mobile.glb';
+        
+
+        function initializeLayout(root) {
             root.name = 'pageLayout';
             root.position.set(0, 0, 0);
-            root.scale.setScalar(0.1); // existing layout scale; keep exported Blender coordinates
+            root.scale.setScalar(0.1); // retain existing Blender-to-scene scale
             currentPageLayout = root;
             scene.add(root);
+            clearCommonSceneAnimations?.();
+            clearCommonSceneAnimations = attachCommonSceneAnimations(root, material);
+        }
 
-
-
-
-
-
-
-
-
-
-
-                            const isMobile = window.matchMedia(
-                    "(max-width: 1068px) and (orientation: portrait)"
-                ).matches;
-
-                const initializeLayout = () => {
-                    clearCommonSceneAnimations?.();
-                    clearCommonSceneAnimations =
-                        attachCommonSceneAnimations(root, material);
-                };
-
-                if (isMobile) {
-
-                    gltfLoader.load(
-                        './assets/meshes/mainScene/mobilePicture.glb',
-
-                        mobileGltf => {
-
-                            const mobilePicture = mobileGltf.scene;
-
-                            // Verify that the new GLB contains the portrait
-                            let hasPictureFrame = false;
-
-                            mobilePicture.traverse(child => {
-                                if (
-                                    child.isMesh &&
-                                    child.name.toLowerCase().includes('pictureframe')
-                                ) {
-                                    hasPictureFrame = true;
-                                }
-                            });
-
-                            if (!hasPictureFrame) {
-                                console.warn("Mobile pictureFrame mesh not found");
-                                initializeLayout();
-                                return;
-                            }
-
-                            // Find the original picture frame
-                            const oldPictures = [];
-
-                            root.traverse(child => {
-                                if (
-                                    child !== root &&
-                                    child.name.toLowerCase().includes('pictureframe')
-                                ) {
-                                    oldPictures.push(child);
-                                }
-                            });
-
-                            // Remove the original portrait only
-                            oldPictures.forEach(child => {
-                                child.removeFromParent();
-                            });
-
-                            // Insert the mobile portrait at its exported position
-                            root.add(mobilePicture);
-
-                            initializeLayout();
-
-                        },
-
-                        undefined,
-
-                        error => {
-                            console.error("Mobile portrait loading failed", error);
-                            initializeLayout();
-                        }
-                    );
-
-                } else {
-
-                    initializeLayout();
-
+        function loadOriginalLayout(useMobilePortrait = false) {
+            gltfLoader.load(building, gltf => {
+                const root = gltf.scene;
+                if (!useMobilePortrait) {
+                    initializeLayout(root);
+                    return;
                 }
 
+                gltfLoader.load(mobilePicturePath, pictureGltf => {
+                    const mobilePicture = pictureGltf.scene;
+                    let hasPictureFrame = false;
+                    mobilePicture.traverse(child => {
+                        if (child.isMesh && child.name.toLowerCase().includes('pictureframe')) {
+                            hasPictureFrame = true;
+                        }
+                    });
+                    if (hasPictureFrame) {
+                        const oldPictures = [];
+                        root.traverse(child => {
+                            if (child !== root && child.name.toLowerCase().includes('pictureframe')) {
+                                oldPictures.push(child);
+                            }
+                        });
+                        oldPictures.forEach(child => child.removeFromParent());
+                        root.add(mobilePicture);
+                    } else {
+                        console.warn('[Scene] Mobile pictureFrame mesh not found; keeping original portrait.');
+                    }
+                    initializeLayout(root);
+                }, undefined, error => {
+                    console.warn('[Scene] Mobile portrait unavailable; keeping original layout.', error);
+                    initializeLayout(root);
+                });
+            }, undefined, error => {
+                console.error('[Scene] Failed to load persistent pageLayout.glb:', building, error);
+            });
+        }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-        }, undefined, error => {
-            console.error('[Scene] Failed to load persistent pageLayout.glb:', building, error);
-        });
+        if (isCompactPortrait) {
+            gltfLoader.load(mobileLayoutPath, gltf => {
+                initializeLayout(gltf.scene);
+            }, undefined, error => {
+                console.warn('[Scene] Mobile layout unavailable; using original layout with mobile portrait.', error);
+                loadOriginalLayout(true);
+            });
+        } else {
+            loadOriginalLayout();
+        }
     }
 
     function preventReload          () {
+        if (isTouchDevice) return;
         if (window.scrollY < 1) {
         window.scrollTo({
             top: 1,

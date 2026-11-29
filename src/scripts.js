@@ -22,7 +22,10 @@
 
         import { info }         from "./modules/abouts.js";
         import { domain }       from "./modules/domain.js";
-        import { loaders }      from "./modules/loaders.js"
+        import {
+            loaders, isTouchDevice, isCompactPortrait,
+            compactPortraitMedia, useSwipeNavigation
+        } from "./modules/loaders.js";
         import { scenes }       from "./modules/scene.js";
         import { objects }      from "./modules/objects.js";
         import { lights }       from "./modules/lights.js";
@@ -40,6 +43,9 @@
         import { installUnifiedScrollTimelineEditor } from "./scroll-timeline-editor.js";
         import { createExperienceTransition } from './modules/experienceTransition.js';
     /* PRELOAD */
+        // Shared device profile. Keep the existing document scroller for GSAP.
+        document.documentElement.classList.toggle('touch-device', isTouchDevice);
+        document.documentElement.classList.toggle('swipe-navigation', useSwipeNavigation);
 
 
     // SVG LIQUID GLASS CUTOUTS
@@ -70,6 +76,13 @@
     /* CAMERAS */
         let perspCamera         = cameras.perspective;
         let orthoCamera         = cameras.orthographic;
+        // Camera modules initialize before the device CSS class is applied.
+        // Synchronize only the projections, not the existing camera poses.
+        if (isTouchDevice) {
+            perspCamera.aspect = rendererWidth / Math.max(1, rendererHeight);
+            perspCamera.updateProjectionMatrix();
+            resizeOrthoCamera(renderoWidth, Math.max(1, renderoHeight));
+        }
 
     /* CAMERA ANIMATION */
         let main                = document.getElementById('main');
@@ -136,7 +149,10 @@
         function updateCam() {
             let perspCameraZoom;
             let clientHeight;
-            const changeCameraZoom = () => {perspCameraZoom = window.innerWidth < 1025 ? .65 : 1}
+            const changeCameraZoom = () => {
+                const landscapeTouch = isTouchDevice && window.matchMedia('(orientation: landscape)').matches;
+                perspCameraZoom = landscapeTouch ? 1 : (window.innerWidth < 1025 ? .65 : 1);
+            };
             changeCameraZoom();
             const changeHeight = () => {clientHeight = window.innerHeight < 1000 ? .5 : -1.0};
             changeHeight();
@@ -280,6 +296,36 @@
             const targetPos = posStart.clone().lerp(posEnd, easedT);
             const targetLook = lookStart.clone().lerp(lookEnd, easedT);
             const targetZoom = THREE.MathUtils.lerp(zoomStart, zoomEnd, easedT);
+
+            /* LANDSCAPE — PROJECT CAMERA FRAMING */
+
+            if (
+                isTouchDevice &&
+                window.matchMedia("(orientation: landscape)").matches
+            ) {
+
+                const ref = toReferenceScroll();
+
+                const fadeIn = THREE.MathUtils.smoothstep(
+                    ref,
+                    sceneAnchors.aboutMe,
+                    cameraScrollPoints[2]
+                );
+
+                const fadeOut = 1 - THREE.MathUtils.smoothstep(
+                    ref,
+                    PROJECT_BUTTON_END_PX,
+                    cameraScrollPoints[3]
+                );
+
+                const projectWeight = fadeIn * fadeOut;
+
+                targetLook.y -= 2.0 * projectWeight;
+            }
+
+
+
+
 
             // Dampen the *movement in time*, not the camera path or portrait framing.
             // At rest on CAM C / CAM D the camera converges to the exact original pose.
@@ -491,17 +537,24 @@
                 style               = info.styles[buildingIndex];
             };
         function updateCanvas       () {
-            rendererWidth       = dom.viewport.clientWidth;
-            rendererHeight      = dom.viewport.clientHeight;
+            const width = dom.viewport.clientWidth;
+            const height = dom.viewport.clientHeight;
+            if (isTouchDevice && width === rendererWidth && height === rendererHeight) return;
+            rendererWidth       = width;
+            rendererHeight      = height;
             renderer.setSize    (rendererWidth, rendererHeight);
             composer.setSize    (rendererWidth, rendererHeight);
             perspCamera.aspect  = rendererWidth / rendererHeight;
             perspCamera.updateProjectionMatrix();
             };
         function updateCanvaso      () {
-            renderoWidth            = dom.viewport2.clientWidth;
-            renderoHeight           = dom.viewport2.clientHeight;
+            const width = dom.viewport2.clientWidth;
+            const height = dom.viewport2.clientHeight;
+            if (isTouchDevice && width === renderoWidth && height === renderoHeight) return;
+            renderoWidth            = width;
+            renderoHeight           = height;
             renderero.setSize       (renderoWidth, renderoHeight);
+            if (isTouchDevice) composero.setSize(renderoWidth, renderoHeight);
             orthoCamera.aspect      = renderoWidth / renderoHeight;
             resizeOrthoCamera       (renderoWidth, renderoHeight);
             };
@@ -636,12 +689,6 @@
             }
         });
 
-        window.addEventListener
-            ('resize', () => {
-                updateCanvas();
-                updateCanvaso();
-            });
-
         window.addEventListener("resize", changemainHeight);
               
     /* CONTROL */
@@ -656,6 +703,14 @@
             MIDDLE: THREE.MOUSE.DOLLY,
             RIGHT: THREE.MOUSE.ROTATE
         };
+
+        // Touch devices retain the animated logo camera, but never rotate it by hand.
+        if (isTouchDevice) {
+            control.enableRotate = false;
+            control.enablePan = false;
+            control.enableZoom = false;
+            control.enabled = false;
+        }
 
 
 
@@ -757,24 +812,10 @@
         let logoAnimation = new LogoAnimation();
         gsap.registerPlugin(ScrollTrigger);
         
-        // MOBILE — STABLE BROWSER SCROLL
-        if (window.matchMedia("(max-width: 1100px)").matches) {
-
-            ScrollTrigger.config({
-                ignoreMobileResize: true
-            });
-
-
+        // Stable mobile viewport; do not install a second GSAP scroll controller.
+        if (isTouchDevice) {
+            ScrollTrigger.config({ ignoreMobileResize: true });
         }
-
-
-
-
-
-
-
-
-
 
         function viewportAnimation() {
 
@@ -793,6 +834,21 @@
 
                 .to(".viewport2", {
                     scale: () => {
+
+
+                        if (
+                            isTouchDevice &&
+                            window.matchMedia(
+                                "(orientation: landscape) and (max-height: 600px)"
+                            ).matches
+                        ) {
+                            return 0.35;
+                        }
+
+
+
+
+
 
                         if (isMobile()) {
 
@@ -816,8 +872,26 @@
                 }, "-=1")
 
                 .to(".viewport2", {
-                    x: () => {
+                   x: () => {
 
+                        if (
+                            isTouchDevice &&
+                            window.matchMedia(
+                                "(orientation: landscape) and (max-height: 600px)"
+                            ).matches
+                        ) {
+                            const textWidth = dom.text2D.offsetWidth;
+                            const gap = window.innerWidth * 0.008;
+
+                            document.documentElement.style.setProperty(
+                                "--brand-text-width",
+                                `${textWidth}px`
+                            );
+
+                            return -(textWidth + gap) / 2;
+                        }
+
+  
                         if (isMobile()) {
 
                             const root = document.documentElement;
@@ -1044,6 +1118,8 @@
                 }
 
                 control.setInteractionLocked(isLogoLocked);
+                // The original lock can re-enable controls on reverse scroll.
+                if (isTouchDevice) control.enabled = false;
             }
 
             mainTimeline.eventCallback("onUpdate", syncLogoInteraction);
@@ -1058,9 +1134,11 @@
     // EVENTS
 
 
-        window.addEventListener("scroll", () => {
-            loaders.preventReload();
-        });
+        if (!isTouchDevice) {
+            window.addEventListener("scroll", () => {
+                loaders.preventReload();
+            });
+        }
 
         window.addEventListener('resize', ()=>{
             updateCanvas();
@@ -1543,6 +1621,21 @@
 
         sectionsBtns.forEach((e) => {
             e.addEventListener("click", () => {
+                if (useSwipeNavigation) {
+                    const max = getMaxScroll();
+                    const destinations = {
+                        navGreeting: 0,
+                        navAboutMe: max * sceneAnchors.aboutMe / REFERENCE_SCROLL,
+                        navProjects: max * cameraScrollPoints[2] / REFERENCE_SCROLL,
+                        navAbilities: getMobileContentPosition(abilitiesBody),
+                        navExperiences: getMobileContentPosition(experiencesBody),
+                        navContacts: getMobileContentPosition(contactsBody)
+                    };
+                    if (Object.prototype.hasOwnProperty.call(destinations, e.id)) {
+                        scrollMobileTo(destinations[e.id]);
+                    }
+                    return;
+                }
 
                 switch (e.id) {
 
@@ -1586,7 +1679,7 @@
         exponentialStrength: 1.8,
         snapPx: 12,                // capture each point without an instant scroll jump
         aboutMeDwellMs: 1700,       // readable pause at the portrait
-        projectsDwellMs: 1600,      // shorter accent at the 3D project
+        projectsDwellMs: 1300,      // shorter accent at the 3D project
         glide: 0.22,               // responsive but still smooth physical scroll
         maxGlideSpeedPxPerSecond: 1350 // prevents abrupt large leaps
     };
@@ -1687,25 +1780,16 @@
     }
 
     // Manual scrollbar, keyboard and navigation clicks interrupt the magnetic effect.
-    window.addEventListener('pointerdown', event => {
-
-            if (
-                event.pointerType === 'touch' &&
-                window.innerWidth <= 1100 &&
-                !event.target.closest('button, a, .navItem')
-            ) return;
-
-            stopSceneWheelGlide();
-
-        }, { passive: true });
-
-
-    window.addEventListener('keydown', stopSceneWheelGlide, { passive: true });
+    if (!isTouchDevice) {
+        window.addEventListener('pointerdown', stopSceneWheelGlide, { passive: true });
+        window.addEventListener('keydown', stopSceneWheelGlide, { passive: true });
+    }
     window.addEventListener('scroll', () => {
         if (!sceneWheelAnimating) sceneWheelTarget = window.scrollY;
     }, { passive: true });
 
     window.addEventListener('wheel', event => {
+        if (isTouchDevice) return;
         if (event.defaultPrevented || event.ctrlKey || event.metaKey ||
             Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
@@ -1721,9 +1805,9 @@
 
         applyMagneticScroll(inputDelta);
 
-        }, { passive: false });
+    }, { passive: false });
 
-        function applyMagneticScroll(inputDelta) {
+    function applyMagneticScroll(inputDelta) {
 
         // Brief, bounded dwell after C/D capture. Unlike the old pendingSceneStop,
         // this timer does NOT wait for a glide to settle before it can expire.
@@ -1790,55 +1874,24 @@
 
 
 
-    /* TESTING */
+    /* MOBILE — ONE SWIPE PER SCENE STEP, NO MAGNETIC RESISTANCE
+       The existing page scroll is the sole source of truth for the camera,
+       logo timeline, scene fades and ScrollTrigger. No separate scroller. */
+    const mobileSwipeSettings = {
+        threshold: 35,      // px of deliberate vertical finger movement
+        directionLock: 8,  // px before classifying a gesture
+        duration: 0.85,    // seconds per transition
+        contentStep: 0.8   // viewport fraction; retain readable overlap
+    };
+    let mobileSwipeTween = null;
+    let mobileSwipeDestination = null;
 
-
-    // MOBILE — MAGNETIC TOUCH SCROLL
-
-    if (window.matchMedia("(max-width: 1100px)").matches) {
-
-        let lastX = 0;
-        let lastY = 0;
-
-        window.addEventListener("touchstart", event => {
-
-            if (event.touches.length !== 1) return;
-
-            lastX = event.touches[0].clientX;
-            lastY = event.touches[0].clientY;
-
-        }, { passive: true });
-
-        window.addEventListener("touchmove", event => {
-
-            if (event.touches.length !== 1) return;
-
-            const touch = event.touches[0];
-
-            const deltaY = lastY - touch.clientY;
-            const deltaX = lastX - touch.clientX;
-
-            lastX = touch.clientX;
-            lastY = touch.clientY;
-
-            // Preserve horizontal logo interaction
-            if (Math.abs(deltaX) > Math.abs(deltaY)) return;
-
-            if (event.target instanceof Element && (
-                event.target.closest(
-                    'input, textarea, select, [contenteditable], [data-native-scroll]'
-                ) ||
-                hasIndependentVerticalScroll(event.target, deltaY)
-            )) return;
-
-            if (!deltaY || !event.cancelable) return;
-
-            event.preventDefault();
-
-            applyMagneticScroll(deltaY * 1.6);
-
-        }, { passive: false });
-
+    function getMobileContentPosition(element) {
+        if (!element) return getMaxScroll();
+        const portrait = window.matchMedia('(orientation: portrait)').matches;
+        const navBottom = portrait ? (sectionsNavBar.getBoundingClientRect().bottom + 8) : 8;
+        const offset = Math.min(window.innerHeight * 0.35, Math.max(8, navBottom));
+        return scrollClamp(element.getBoundingClientRect().top + window.scrollY - offset, 0, getMaxScroll());
     }
 
 
@@ -1846,7 +1899,147 @@
 
 
 
+    function getMobileSwipeStops() {
+        const max = getMaxScroll();
+        const fromReference = ref => max * ref / REFERENCE_SCROLL;
 
+        return [...new Set([
+
+            0,
+            
+            fromReference(sceneAnchors.aboutMe),
+            fromReference(cameraScrollPoints[2]),
+            getMobileContentPosition(abilitiesBody)
+
+        ].map(value => Math.round(
+            scrollClamp(value, 0, max)
+        )))].sort((a, b) => a - b);
+    }
+
+
+
+
+
+    function cancelMobileSwipe() {
+        mobileSwipeTween?.kill();
+        mobileSwipeTween = null;
+        mobileSwipeDestination = null;
+    }
+
+    function scrollMobileTo(destination) {
+        cancelMobileSwipe();
+        const target = Math.round(scrollClamp(destination, 0, getMaxScroll()));
+        const position = { y: window.scrollY };
+        if (Math.abs(position.y - target) < 1) return;
+        mobileSwipeDestination = target;
+        mobileSwipeTween = gsap.to(position, {
+            y: target,
+            duration: Math.abs(
+            target - getMobileContentPosition(abilitiesBody)
+            ) < 5
+                ? 1.8
+                : mobileSwipeSettings.duration,
+            ease: 'power2.inOut',
+            onUpdate() {
+                window.scrollTo({ top: position.y, behavior: 'auto' });
+            },
+            onComplete() {
+                mobileSwipeTween = null;
+                mobileSwipeDestination = null;
+            }
+        });
+    }
+
+    function moveMobilePage(direction) {
+        const current = mobileSwipeDestination ?? window.scrollY;
+        const stops = getMobileSwipeStops();
+        const lastStop = stops[stops.length - 1];
+        const step = window.innerHeight * mobileSwipeSettings.contentStep;
+        let destination;
+        if (direction > 0) {
+            destination = stops.find(stop => stop > current + 5) ?? (current + step);
+        } else if (current > lastStop + 5) {
+            destination = Math.max(lastStop, current - step);
+        } else {
+            destination = [...stops].reverse().find(stop => stop < current - 5) ?? 0;
+        }
+        scrollMobileTo(destination);
+    }
+
+    if (useSwipeNavigation) {
+        let gesture = null;
+        const cancelGesture = () => { gesture = null; };
+
+        window.addEventListener('touchstart', event => {
+            cancelGesture();
+            if (event.touches.length !== 1) return;
+            if (event.target instanceof Element && event.target.closest(
+                'input, textarea, select, [contenteditable], [data-native-scroll], .dg, #unified-scroll-editor, #loading-page'
+            )) return;
+            const touch = event.touches[0];
+            gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, captured: false };
+        }, { passive: true });
+
+        window.addEventListener('touchmove', event => {
+            if (!gesture) return;
+            if (event.touches.length !== 1) { cancelGesture(); return; }
+            const touch = event.touches[0];
+            if (touch.identifier !== gesture.id) { cancelGesture(); return; }
+            const dx = touch.clientX - gesture.x;
+            const dy = touch.clientY - gesture.y;
+            if (!gesture.captured) {
+                if (
+                    Math.max(Math.abs(dx), Math.abs(dy)) <
+                    mobileSwipeSettings.directionLock
+                ) {
+                    if (
+                        Math.abs(dy) > Math.abs(dx) &&
+                        !hasIndependentVerticalScroll(event.target, -dy) &&
+                        event.cancelable
+                    ) {
+                        event.preventDefault();
+                    }
+
+                    return;
+                }
+                if (Math.abs(dx) >= Math.abs(dy) || hasIndependentVerticalScroll(event.target, -dy)) {
+                    cancelGesture();
+                    return;
+                }
+            }
+            // Cancel native page motion, not taps, pinch gestures or readable nested panels.
+            if (!event.cancelable) { cancelGesture(); return; }
+            event.preventDefault();
+            gesture.captured = true;
+        }, { passive: false });
+
+        window.addEventListener('touchend', event => {
+            if (!gesture) return;
+            const previous = gesture;
+            cancelGesture();
+            const touch = Array.from(event.changedTouches).find(t => t.identifier === previous.id);
+            if (!touch || !previous.captured) return;
+            const distance = previous.y - touch.clientY;
+            if (Math.abs(distance) < mobileSwipeSettings.threshold) return;
+            moveMobilePage(Math.sign(distance));
+        }, { passive: true });
+        window.addEventListener('touchcancel', cancelGesture, { passive: true });
+        window.addEventListener('keydown', cancelMobileSwipe, { passive: true });
+        window.addEventListener('wheel', cancelMobileSwipe, { passive: true });
+    }
+
+    /* A profile change switches GLB sets by reloading only on rotation / crossing
+       the compact portrait breakpoint, never on a browser-toolbar height change. */
+    if (isTouchDevice) {
+        const reloadSceneProfile = () => {
+            if (compactPortraitMedia.matches !== isCompactPortrait) window.location.reload();
+        };
+        if (compactPortraitMedia.addEventListener) {
+            compactPortraitMedia.addEventListener('change', reloadSceneProfile);
+        } else {
+            compactPortraitMedia.addListener(reloadSceneProfile); // older WebKit
+        }
+    }
 
     /* COMMITS */
         loaders.loadVersion     ("beta", " 1.0.02")
